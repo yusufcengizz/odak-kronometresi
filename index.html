@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Odak kronometresi</title>
-<meta name="claude:search" content="Türkçe odak modu kronometresi. İşin adını yazıp süreyi başlatır, istersen 25, 50 veya 90 dakikalık hedef seçersin. Çalışırken ekran kararır, yalnızca büyük kadran kalır; biten oturumlar bugünün listesine eklenir. Focus timer, stopwatch, pomodoro.">
+<meta name="claude:search" content="Türkçe odak modu kronometresi. İşin adını yazıp süreyi başlatır, istersen 25, 50 veya 90 dakikalık hedef ya da molaları kendi başlatan Pomodoro döngüsünü seçersin. Çalışırken ekran kararır, yalnızca büyük kadran kalır; biten oturumlar bugünün listesine eklenir. Focus timer, stopwatch, pomodoro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
 <style>
@@ -28,14 +28,19 @@ header{display:flex;justify-content:space-between;align-items:center}
 h1{font-size:20px;font-weight:600;margin:0}
 #task{display:block;width:100%;margin:12px 0 4px;border:0;border-bottom:1.5px solid var(--line);background:none;text-align:center;font-size:24px;font-weight:500;padding:8px;border-radius:0}
 #task::placeholder{color:inherit;opacity:.75}
-.dial{position:relative;width:min(100%,430px,62vh);min-width:270px;margin:16px auto}
+.dial{container-type:inline-size;position:relative;width:min(100%,430px,62vh);min-width:270px;margin:16px auto}
 svg{display:block;width:100%}
 .read{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-#time{font-size:clamp(50px,15vw,84px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+#time{font-size:20cqw;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+#time.long{font-size:16cqw}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#dots[hidden]{display:none}
+#dots i{width:12px;height:12px;border:2px solid currentColor;border-radius:50%}
+#dots i.on{background:currentColor}
 .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0}
 .row button{font-weight:500}
 #go{background:var(--hot);color:var(--on);border-color:var(--hot);padding:12px 40px;font-size:20px;font-weight:600}
-#end{padding:12px 28px;font-size:20px}
+#end,#skip{padding:12px 28px;font-size:20px}
 [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
 <header class="calm"><h1>Odak kronometresi</h1><button id="full">Tam ekran</button></header>
@@ -44,9 +49,9 @@ svg{display:block;width:100%}
 <svg viewBox="0 0 400 400" aria-hidden="true"><g id="ticks" stroke="currentColor" stroke-linecap="round"></g>
 <circle cx="200" cy="200" r="160" fill="none" stroke="var(--line)" stroke-width="12"/>
 <circle id="ring" cx="200" cy="200" r="160" fill="none" stroke="var(--hot)" stroke-width="12" pathLength="100" stroke-dasharray="0 101" transform="rotate(-90 200 200)"/></svg>
-<div class="read"><div id="time" role="timer">00:00</div><div id="note" aria-live="polite">Hazır</div></div>
+<div class="read"><div id="time" role="timer">00:00</div><div id="note" aria-live="polite">Hazır</div><div id="dots" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div></div>
 </div>
-<div class="row"><button id="go">Başla</button><button id="end" hidden>Bitir</button></div>
+<div class="row"><button id="go">Başla</button><button id="skip" hidden>Molayı atla</button><button id="end" hidden>Bitir</button></div>
 <div class="row calm" id="goals" role="group" aria-label="Hedef süre"></div>
 
 <style>
@@ -58,6 +63,14 @@ ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
 li span{flex:1;overflow-wrap:anywhere}li b{font-weight:600;white-space:nowrap}
 li button{padding:4px 14px;font-size:15px}
+@media(orientation:landscape) and (max-height:560px){
+main{max-width:1000px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:28px;padding-block:10px 32px}
+header{grid-area:1/2}#task{grid-area:2/2;margin:2px 0;font-size:20px;padding:4px}
+.dial{grid-area:1/1/5/2;width:min(calc(100dvh - 20px),44vw);min-width:0;margin:0;align-self:start}
+.row{grid-column:2;margin:8px 0;gap:8px;align-content:start}
+#go,#end,#skip{padding:8px 22px;font-size:18px}#goals button{padding:6px 14px;font-size:16px}
+section{grid-column:1/-1;margin-top:24px}
+}
 </style>
 <section class="calm"><div class="top"><h2>Bugün</h2><span id="sum"></span></div>
 <ul id="list"></ul><p id="empty">Bitirdiğin oturumlar burada birikir. Boşluk tuşu başlatır ve duraklatır.</p>
@@ -65,8 +78,8 @@ li button{padding:4px 14px;font-size:15px}
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),KEY='odak-v1',MIN=60000;
-let s={acc:0,start:0,goal:0,hit:false,task:'',log:[]},gone=null,ac=null,day='';
+const LEN={work:25,short:5,long:15},$=i=>document.getElementById(i),KEY='odak-v1',MIN=60000;
+let s={acc:0,start:0,goal:0,hit:false,pomo:false,phase:'work',done:0,task:'',log:[]},gone=null,ac=null,day='',lock=null;
 try{s={...s,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 const ms=()=>s.acc+(s.start?Math.max(0,Date.now()-s.start):0);
@@ -75,22 +88,42 @@ const clock=t=>{const x=Math.floor(t/1000),h=Math.floor(x/3600);return(h?h+':':'
 const words=t=>{const m=Math.floor(t/MIN);return m<1?Math.floor(t/1000)+' sn':m<60?m+' dk':Math.floor(m/60)+' sa '+m%60+' dk'};
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 $('ticks').innerHTML=Array.from({length:60},(_,i)=>`<line x1="200" y1="8" x2="200" y2="${i%5?18:26}" stroke-width="${i%5?2:4}" transform="rotate(${i*6} 200 200)"/>`).join('');
-$('goals').innerHTML=[[0,'Serbest'],[25,'25 dk'],[50,'50 dk'],[90,'90 dk']].map(([m,t])=>`<button data-m="${m}">${t}</button>`).join('');
+$('goals').innerHTML=[[0,'Serbest'],[25,'25 dk'],[50,'50 dk'],[90,'90 dk'],['p','Pomodoro']].map(([m,t])=>`<button data-m="${m}">${t}</button>`).join('');
 function sound(){
   if(!ac)return;
   [0,.35,.7].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;
     o.frequency.value=[523,659,784][i];g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+1);
     o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1)});
 }
+const audio=()=>{try{ac??=new AudioContext();ac.resume()}catch{}};
+// Çalışırken telefon ekranı kapanmasın
+async function awake(){
+  try{
+    if(s.start&&!document.hidden){if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}
+    else if(!s.start&&lock){await lock.release();lock=null}
+  }catch{}
+}
+// Pomodoro: 25 dk odak, 5 dk mola, 4 turda bir 15 dk uzun mola
+function next(over){
+  const end=Date.now()-over;
+  if(s.phase==='work'){s.log.push({at:end,task:s.task.trim(),ms:LEN.work*MIN});s.done++;s.phase=s.done>=4?'long':'short'}
+  else{if(s.phase==='long')s.done=0;s.phase='work'}
+  s.acc=0;
+  // Sayfa uzun süre kapalı kaldıysa sıradaki aşama kendiliğinden başlamaz
+  s.start=over<2*MIN?end:0;
+  sound();draw();
+}
 function tick(){
-  const t=ms(),g=s.goal*MIN;
-  if(g&&t>=g&&s.start&&!s.hit){s.hit=true;save();sound()}
-  set($('time'),clock(t));
-  $('time').style.fontSize=t>=3600000?'clamp(42px,12vw,68px)':'';
-  const f=g?Math.min(1,t/g):t%3600000/3600000;
+  const t=ms(),len=s.pomo?LEN[s.phase]*MIN:0,g=s.goal*MIN;
+  if(len&&t>=len)return next(t-len);
+  if(!len&&g&&t>=g&&s.start&&!s.hit){s.hit=true;save();sound()}
+  const show=clock(len?Math.ceil((len-t)/1000)*1000:t);
+  set($('time'),show);$('time').classList.toggle('long',show.length>5);
+  const f=len?t/len:g?Math.min(1,t/g):t%3600000/3600000;
   $('ring').setAttribute('stroke-dasharray',f?f*100+' 101':'0 101');
-  set($('note'),!t&&!s.start?(g?'Hedef '+s.goal+' dk':'Hazır'):g&&t>=g?'Hedef tamam':!s.start?'Duraklatıldı':g?Math.ceil((g-t)/MIN)+' dk kaldı':'Odaktasın');
-  document.title=t?clock(t)+' Odak':'Odak kronometresi';
+  const name={work:s.done+1+'. pomodoro',short:'Kısa mola',long:'Uzun mola'}[s.phase];
+  set($('note'),len?(t&&!s.start?'Duraklatıldı':name):!t&&!s.start?(g?'Hedef '+s.goal+' dk':'Hazır'):g&&t>=g?'Hedef tamam':!s.start?'Duraklatıldı':g?Math.ceil((g-t)/MIN)+' dk kaldı':'Odaktasın');
+  document.title=t||s.start?show+' '+(len&&s.phase!=='work'?'Mola':'Odak'):'Odak kronometresi';
   if(day!==new Date().toDateString())list();
 }
 function list(){
@@ -105,20 +138,33 @@ function list(){
   $('sum').textContent=words(L.reduce((n,x)=>n+x.ms,0));
 }
 function draw(){
-  document.body.classList.toggle('run',!!s.start);
+  document.body.classList.toggle('run',!!s.start&&(!s.pomo||s.phase==='work'));
   $('go').textContent=s.start?'Duraklat':s.acc?'Devam et':'Başla';
-  $('end').hidden=!s.start&&!s.acc;
-  document.querySelectorAll('#goals button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===s.goal));
-  save();list();tick();
+  $('end').hidden=!s.start&&!s.acc&&!(s.pomo&&(s.done||s.phase!=='work'));
+  $('skip').hidden=!s.pomo||s.phase==='work';
+  $('dots').hidden=!s.pomo;[...$('dots').children].forEach((e,i)=>e.classList.toggle('on',i<s.done));
+  document.querySelectorAll('#goals button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==='p'?s.pomo:!s.pomo&&+b.dataset.m===s.goal));
+  save();list();awake();tick();
 }
 function toggle(){
-  try{ac??=new AudioContext();ac.resume()}catch{}
+  audio();
   if(s.start){s.acc=ms();s.start=0}else s.start=Date.now();
   draw();
 }
 $('go').onclick=toggle;
-$('end').onclick=()=>{const t=ms();if(t>=1000)s.log.push({at:Date.now(),task:s.task.trim(),ms:t});s.acc=0;s.start=0;s.hit=false;draw();$('go').focus()};
-$('goals').onclick=e=>{const b=e.target.closest('button');if(!b)return;s.goal=+b.dataset.m;s.hit=!!s.goal&&ms()>=s.goal*MIN;draw()};
+function finish(){
+  const t=ms();
+  if(t>=1000&&(!s.pomo||s.phase==='work'))s.log.push({at:Date.now(),task:s.task.trim(),ms:t});
+  Object.assign(s,{acc:0,start:0,hit:false,phase:'work',done:0});
+}
+$('end').onclick=()=>{finish();draw();$('go').focus()};
+$('skip').onclick=()=>{audio();if(s.phase==='long')s.done=0;Object.assign(s,{phase:'work',acc:0,start:Date.now()});draw();$('go').focus()};
+$('goals').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m==='p'){if(!s.pomo){finish();s.pomo=true;toggle()}return}
+  if(s.pomo){finish();s.pomo=false}
+  s.goal=+b.dataset.m;s.hit=!!s.goal&&ms()>=s.goal*MIN;draw();
+};
 $('undo').onclick=()=>{s.log.push(gone);s.log.sort((a,b)=>a.at-b.at);gone=null;draw()};
 $('task').value=s.task;
 $('task').oninput=e=>{s.task=e.target.value;save()};
@@ -127,6 +173,8 @@ $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Küçült':'Tam ekran'};
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.target.closest?.('input,button')){e.preventDefault();toggle()}});
+document.addEventListener('visibilitychange',awake);
+addEventListener('pointerdown',audio,{once:true});
 draw();setInterval(tick,250);
 }
 </script>

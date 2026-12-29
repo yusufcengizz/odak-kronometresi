@@ -6,6 +6,8 @@ Siyah beyaz, sade bir odak kronometresi. Tek HTML dosyası, kurulum yok.
 
 - Başlatınca ekran kararır, geriye büyük kadran kalır
 - Serbest sayım ya da 25, 50, 90 dakikalık hedef
+- Pomodoro: 25 dakika odak, 5 dakika mola, dört turda bir 15 dakika uzun mola. Aşamalar kendiliğinden geçer
+- Telefonda dikey ve yatay ekrana uyar, çalışırken ekranı açık tutar
 - Hedef dolunca sesli uyarı
 - Biten oturumlar günlük listede toplanır
 - Sayfayı kapatsan da süre işlemeye devam eder
