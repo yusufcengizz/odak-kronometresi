@@ -17,7 +17,7 @@ button,input{font:inherit;color:inherit;min-height:44px}
 button{cursor:pointer;border:1.5px solid var(--line);background:none;border-radius:99px;padding:8px 20px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .calm{transition:opacity .6s}
-body.run .calm{opacity:.3}body.run .calm:is(:hover,:focus-within){opacity:1}
+body.run .calm{opacity:.3}body.run .calm:hover{opacity:1}body.run .calm:focus-within{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -30,15 +30,15 @@ h1{font-size:20px;font-weight:600;margin:0}
 #task::placeholder{color:inherit;opacity:.75}
 .dial{container-type:inline-size;position:relative;width:min(100%,430px,62vh);min-width:270px;margin:16px auto}
 svg{display:block;width:100%}
-.read{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-#time{font-size:20cqw;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
-#time.long{font-size:16cqw}
-#dots{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.read{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-content:center;text-align:center}
+#time{font-size:min(17vw,84px);font-size:20cqw;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+#time.long{font-size:min(14vw,68px);font-size:16cqw}
+#dots{display:flex;justify-content:center;margin-top:10px}
 #dots[hidden]{display:none}
-#dots i{width:12px;height:12px;border:2px solid currentColor;border-radius:50%}
+#dots i{margin:0 4px;width:12px;height:12px;border:2px solid currentColor;border-radius:50%}
 #dots i.on{background:currentColor}
-.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0}
-.row button{font-weight:500}
+.row{display:flex;flex-wrap:wrap;justify-content:center;margin:11px 0}
+.row button{font-weight:500;margin:5px}
 #go{background:var(--hot);color:var(--on);border-color:var(--hot);padding:12px 40px;font-size:20px;font-weight:600}
 #end,#skip{padding:12px 28px;font-size:20px}
 [aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -60,14 +60,14 @@ section{margin-top:36px}
 h2{font-size:22px;margin:0;font-weight:600}
 #sum{font-size:22px;font-weight:600}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
-li span{flex:1;overflow-wrap:anywhere}li b{font-weight:600;white-space:nowrap}
+li{display:flex;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+li span{flex:1;overflow-wrap:anywhere}li b{font-weight:600;white-space:nowrap;margin:0 12px}
 li button{padding:4px 14px;font-size:15px}
 @media(orientation:landscape) and (max-height:560px){
-main{max-width:1000px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:28px;padding-block:10px 32px}
+main{max-width:1000px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:28px;padding-top:10px;padding-bottom:32px}
 header{grid-area:1/2}#task{grid-area:2/2;margin:2px 0;font-size:20px;padding:4px}
-.dial{grid-area:1/1/5/2;width:min(calc(100dvh - 20px),44vw);min-width:0;margin:0;align-self:start}
-.row{grid-column:2;margin:8px 0;gap:8px;align-content:start}
+.dial{grid-area:1/1/5/2;width:min(calc(100vh - 20px),44vw);width:min(calc(100dvh - 20px),44vw);min-width:0;margin:0;align-self:start}
+.row{grid-column:2;margin:4px 0;align-content:flex-start}.row button{margin:4px}#time{font-size:8.5vw;font-size:20cqw}#time.long{font-size:7vw;font-size:16cqw}
 #go,#end,#skip{padding:8px 22px;font-size:18px}#goals button{padding:6px 14px;font-size:16px}
 section{grid-column:1/-1;margin-top:24px}
 }
@@ -95,7 +95,7 @@ function sound(){
     o.frequency.value=[523,659,784][i];g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+1);
     o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1)});
 }
-const audio=()=>{try{ac??=new AudioContext();ac.resume()}catch{}};
+const audio=()=>{try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
 // Çalışırken telefon ekranı kapanmasın
 async function awake(){
   try{
@@ -129,7 +129,7 @@ function tick(){
 function list(){
   day=new Date().toDateString();
   const L=s.log.filter(x=>new Date(x.at).toDateString()===day).reverse();
-  $('list').replaceChildren(...L.map(x=>{
+  $('list').textContent='';$('list').append(...L.map(x=>{
     const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b'),c=document.createElement('button');
     a.textContent=x.task||'Adsız oturum';b.textContent=words(x.ms);c.textContent='Sil';c.setAttribute('aria-label',a.textContent+' oturumunu sil');
     c.onclick=()=>{gone=x;s.log=s.log.filter(y=>y!==x);draw()};
@@ -172,9 +172,9 @@ $('task').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.target.blur();if(!
 $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Küçült':'Tam ekran'};
-addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.target.closest?.('input,button')){e.preventDefault();toggle()}});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!(e.target.closest&&e.target.closest('input,button'))){e.preventDefault();toggle()}});
 document.addEventListener('visibilitychange',awake);
-addEventListener('pointerdown',audio,{once:true});
+addEventListener('click',audio,{once:true});
 draw();setInterval(tick,250);
 }
 </script>
