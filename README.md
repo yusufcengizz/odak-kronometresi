@@ -2,6 +2,8 @@
 
 Siyah beyaz, sade bir odak kronometresi. Tek HTML dosyası, kurulum yok.
 
+Canlı: https://odak-kronometresi.vercel.app
+
 ## Özellikler
 
 - Başlatınca ekran kararır, geriye büyük kadran kalır
@@ -12,7 +14,8 @@ Siyah beyaz, sade bir odak kronometresi. Tek HTML dosyası, kurulum yok.
 - Biten oturumlar günlük listede toplanır
 - Sayfayı kapatsan da süre işlemeye devam eder
 - Tam ekran modu
-- Kayıtlar yalnızca kendi tarayıcında durur, hiçbir yere gönderilmez
+- Oturum kayıtların yalnızca kendi tarayıcında durur, hiçbir yere gönderilmez
+- Resmi site, ziyaret sayısı için çerezsiz Vercel Web Analytics kullanır; kendi kopyanda kapalıdır
 
 ## Kullanım
 

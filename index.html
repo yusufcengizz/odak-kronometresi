@@ -178,5 +178,11 @@ addEventListener('pointerdown',audio,{once:true});
 draw();setInterval(tick,250);
 }
 </script>
+<script>
+// Ziyaret sayımı yalnızca resmi sitede çalışır, kopyalarda kapalıdır
+if(location.hostname==='odak-kronometresi.vercel.app'){
+  const e=document.createElement('script');e.src='/_vercel/insights/script.js';e.defer=true;document.head.append(e);
+}
+</script>
 </body>
 </html>
