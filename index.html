@@ -5,6 +5,11 @@
 <title>Odak kronometresi</title>
 <meta name="claude:search" content="Türkçe odak modu kronometresi. İşin adını yazıp süreyi başlatır, istersen 25, 50 veya 90 dakikalık hedef ya da molaları kendi başlatan Pomodoro döngüsünü seçersin. Çalışırken ekran kararır, yalnızca büyük kadran kalır; biten oturumlar bugünün listesine eklenir. Focus timer, stopwatch, pomodoro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Odak">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#fff;--ink:#000;--line:#0003;--hot:#000;--on:#fff}
@@ -70,6 +75,16 @@ header{grid-area:1/2}#task{grid-area:2/2;margin:2px 0;font-size:20px;padding:4px
 .row{grid-column:2;margin:4px 0;align-content:flex-start}.row button{margin:4px}#time{font-size:8.5vw;font-size:20cqw}#time.long{font-size:7vw;font-size:16cqw}
 #go,#end,#skip{padding:8px 22px;font-size:18px}#goals button{padding:6px 14px;font-size:16px}
 section{grid-column:1/-1;margin-top:24px}
+}
+body.solo h1,body.solo #task,body.solo #goals,body.solo section{display:none}
+body.solo header{position:fixed;top:12px;right:16px;z-index:1}
+body.solo main{max-width:none;min-height:100vh;min-height:100dvh;padding:64px 16px 16px;display:flex;flex-direction:column;justify-content:center}
+body.solo .dial{width:100%;max-width:min(560px,68vh);min-width:0;margin:0 auto 12px}
+@media(orientation:landscape) and (max-height:560px){
+body.solo main{padding:8px 16px;flex-direction:row;align-items:center}
+body.solo .dial{width:calc(100vh - 16px);max-width:60vw;flex:none;margin:0}
+body.solo .row{flex:1}
+body.solo #time{font-size:18vh;font-size:20cqw}body.solo #time.long{font-size:14vh;font-size:16cqw}
 }
 </style>
 <section class="calm"><div class="top"><h2>Bugün</h2><span id="sum"></span></div>
@@ -169,9 +184,17 @@ $('undo').onclick=()=>{s.log.push(gone);s.log.sort((a,b)=>a.at-b.at);gone=null;d
 $('task').value=s.task;
 $('task').oninput=e=>{s.task=e.target.value;save()};
 $('task').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.target.blur();if(!s.start)toggle()}};
-$('full').hidden=!document.fullscreenEnabled;
-$('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
-document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Küçült':'Tam ekran'};
+// iPhone tarayıcısı gerçek tam ekrana izin vermez; orada sayfa yalnızca kadrana iner
+const root=document.documentElement,isFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const solo=v=>{document.body.classList.toggle('solo',v);$('full').textContent=v?'Küçült':'Tam ekran';if(v)scrollTo(0,0)};
+$('full').onclick=()=>{
+  const on=!document.body.classList.contains('solo');solo(on);
+  try{
+    const f=on?root.requestFullscreen||root.webkitRequestFullscreen:isFull()&&(document.exitFullscreen||document.webkitExitFullscreen);
+    const q=f&&f.call(on?root:document);if(q&&q.catch)q.catch(()=>{});
+  }catch{}
+};
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{if(!isFull())solo(false)});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!(e.target.closest&&e.target.closest('input,button'))){e.preventDefault();toggle()}});
 document.addEventListener('visibilitychange',awake);
 addEventListener('click',audio,{once:true});

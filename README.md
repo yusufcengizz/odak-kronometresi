@@ -13,7 +13,7 @@ Canlı: https://odak-kronometresi.vercel.app
 - Hedef dolunca sesli uyarı
 - Biten oturumlar günlük listede toplanır
 - Sayfayı kapatsan da süre işlemeye devam eder
-- Tam ekran modu
+- Tam ekran modu. iPhone'da adres çubuğu da gitsin istersen Paylaş > Ana Ekrana Ekle
 - Oturum kayıtların yalnızca kendi tarayıcında durur, hiçbir yere gönderilmez
 - Resmi site, ziyaret sayısı için çerezsiz Vercel Web Analytics kullanır; kendi kopyanda kapalıdır
 
